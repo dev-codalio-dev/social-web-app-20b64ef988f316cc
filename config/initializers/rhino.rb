@@ -21,5 +21,11 @@ Rhino.setup do |config|
 
   # The list of resources exposed in the API
   config.resources += [ "User", "Account" ]
-  config.resources += ["Organization", "UsersRole", "Role", "UsersRoleInvite"]
+  config.resources += [ "Organization", "UsersRole", "Role", "UsersRoleInvite" ]
+  config.resources += [ "UserProfile" ]
+  config.resources += [ "SocialPost" ]
+  config.resources += [ "SocialLike" ]
+  config.resources += [ "SocialComment" ]
+  config.resources += [ "UserFollow" ]
+  config.resources += [ "AdminModerationLog" ]
 end
