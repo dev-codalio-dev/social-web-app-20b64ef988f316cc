@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_12_02_133817) do
+ActiveRecord::Schema[8.0].define(version: 2025_12_02_133935) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,6 +54,21 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_133817) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "admin_moderation_logs", force: :cascade do |t|
+    t.string "action", null: false
+    t.text "reason"
+    t.bigint "admin_user_id", null: false
+    t.bigint "social_post_id"
+    t.bigint "social_comment_id"
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["admin_user_id"], name: "index_admin_moderation_logs_on_admin_user_id"
+    t.index ["organization_id"], name: "index_admin_moderation_logs_on_organization_id"
+    t.index ["social_comment_id"], name: "index_admin_moderation_logs_on_social_comment_id"
+    t.index ["social_post_id"], name: "index_admin_moderation_logs_on_social_post_id"
   end
 
   create_table "admin_users", force: :cascade do |t|
@@ -117,6 +132,40 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_133817) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "social_comments", force: :cascade do |t|
+    t.text "content", null: false
+    t.bigint "user_id", null: false
+    t.bigint "social_post_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_social_comments_on_organization_id"
+    t.index ["social_post_id"], name: "index_social_comments_on_social_post_id"
+    t.index ["user_id"], name: "index_social_comments_on_user_id"
+  end
+
+  create_table "social_likes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "social_post_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_social_likes_on_organization_id"
+    t.index ["social_post_id"], name: "index_social_likes_on_social_post_id"
+    t.index ["user_id"], name: "index_social_likes_on_user_id"
+  end
+
+  create_table "social_posts", force: :cascade do |t|
+    t.text "content", null: false
+    t.string "moderation_status", default: "pending", null: false
+    t.bigint "user_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_social_posts_on_organization_id"
+    t.index ["user_id"], name: "index_social_posts_on_user_id"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -288,6 +337,27 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_133817) do
     t.index ["target_type", "target_id"], name: "index_subscriptions_on_target"
   end
 
+  create_table "user_follows", force: :cascade do |t|
+    t.bigint "follower_id", null: false
+    t.bigint "followed_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["followed_id"], name: "index_user_follows_on_followed_id"
+    t.index ["follower_id"], name: "index_user_follows_on_follower_id"
+    t.index ["organization_id"], name: "index_user_follows_on_organization_id"
+  end
+
+  create_table "user_profiles", force: :cascade do |t|
+    t.text "bio"
+    t.bigint "user_id", null: false
+    t.bigint "organization_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_user_profiles_on_organization_id"
+    t.index ["user_id"], name: "index_user_profiles_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "provider", default: "email", null: false
     t.string "uid", default: "", null: false
@@ -350,12 +420,29 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_02_133817) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "admin_moderation_logs", "organizations"
+  add_foreign_key "admin_moderation_logs", "social_comments"
+  add_foreign_key "admin_moderation_logs", "social_posts"
+  add_foreign_key "admin_moderation_logs", "users", column: "admin_user_id"
+  add_foreign_key "social_comments", "organizations"
+  add_foreign_key "social_comments", "social_posts"
+  add_foreign_key "social_comments", "users"
+  add_foreign_key "social_likes", "organizations"
+  add_foreign_key "social_likes", "social_posts"
+  add_foreign_key "social_likes", "users"
+  add_foreign_key "social_posts", "organizations"
+  add_foreign_key "social_posts", "users"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "user_follows", "organizations"
+  add_foreign_key "user_follows", "users", column: "followed_id"
+  add_foreign_key "user_follows", "users", column: "follower_id"
+  add_foreign_key "user_profiles", "organizations"
+  add_foreign_key "user_profiles", "users"
   add_foreign_key "users_role_invites", "organizations"
   add_foreign_key "users_role_invites", "roles"
   add_foreign_key "users_roles", "organizations"
